@@ -17,7 +17,10 @@
 package eu.esdihumboldt.cst.functions.groovy;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -43,9 +46,11 @@ import eu.esdihumboldt.hale.common.align.transformation.report.TransformationLog
 import eu.esdihumboldt.hale.common.core.io.Value;
 import eu.esdihumboldt.hale.common.core.report.SimpleLog;
 import eu.esdihumboldt.hale.common.instance.groovy.InstanceBuilder;
+import eu.esdihumboldt.hale.common.instance.model.Group;
 import eu.esdihumboldt.hale.common.instance.model.Instance;
 import eu.esdihumboldt.hale.common.instance.model.MutableInstance;
 import eu.esdihumboldt.hale.common.schema.model.TypeDefinition;
+import eu.esdihumboldt.util.groovy.paths.AbstractAccessor;
 import eu.esdihumboldt.util.groovy.sandbox.GroovyService;
 import eu.esdihumboldt.util.groovy.sandbox.GroovyService.ResultProcessor;
 import groovy.lang.Binding;
@@ -166,15 +171,7 @@ public class GroovyTransformation extends
 					// use script result as instance value (if possible)
 					if (result instanceof MutableInstance && scriptResult != target
 							&& scriptResult != result) {
-						MutableInstance resInstance = ((MutableInstance) result);
-						if (resInstance.getValue() == null) {
-							// only override value with script result if current
-							// value is null
-							// XXX there may still be cases there this is not
-							// desired and users instead have to make sure they
-							// return null from the function
-							resInstance.setValue(scriptResult);
-						}
+						useScriptResultAsValue((MutableInstance) result, scriptResult, log);
 					}
 
 					return result;
@@ -186,6 +183,63 @@ public class GroovyTransformation extends
 			throw new TransformationException(e.getMessage(), e);
 		}
 
+	}
+
+	/**
+	 * Use the result of a script as value of the instance created by the script,
+	 * if the instance has no value yet.
+	 *
+	 * Instances, groups and accessors are never used as value. They usually end
+	 * up as script result by accident, e.g. as the return value of
+	 * <code>list.each { ... }</code> as last statement, and cannot be handled
+	 * as instance value by instance stores and writers.
+	 *
+	 * @param instance the instance created by the script
+	 * @param scriptResult the script result
+	 * @param log the log
+	 */
+	static void useScriptResultAsValue(MutableInstance instance, Object scriptResult,
+			SimpleLog log) {
+		if (instance.getValue() != null) {
+			// only override value with script result if current value is null
+			// XXX there may still be cases there this is not desired and users
+			// instead have to make sure they return null from the function
+			return;
+		}
+
+		if (isStructuredValue(scriptResult)) {
+			log.warn("The script result (" + scriptResult.getClass().getSimpleName()
+					+ ") contains instances and is not used as value of the target instance. "
+					+ "If this is the last statement of the script by accident "
+					+ "(e.g. a call to each), you can add null or return as last statement.");
+			return;
+		}
+
+		instance.setValue(scriptResult);
+	}
+
+	private static boolean isStructuredValue(Object value) {
+		return isStructuredValue(value, Collections.newSetFromMap(new IdentityHashMap<>()));
+	}
+
+	private static boolean isStructuredValue(Object value, Set<Object> visited) {
+		if (value instanceof Group || value instanceof AbstractAccessor<?>) {
+			return true;
+		}
+		if (value instanceof Object[] || value instanceof Iterable<?>) {
+			if (!visited.add(value)) {
+				// already checked (self-referencing value)
+				return false;
+			}
+			Iterable<?> elements = (value instanceof Object[]) ? Arrays.asList((Object[]) value)
+					: (Iterable<?>) value;
+			for (Object element : elements) {
+				if (isStructuredValue(element, visited)) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	/**
