@@ -152,6 +152,7 @@
       <plugin id="eu.esdihumboldt.cst.functions.groovy"/>
       <plugin id="eu.esdihumboldt.cst.functions.groovy.helpers"/>
       <plugin id="eu.esdihumboldt.cst.functions.groovy.helpers.test"/>
+      <plugin id="eu.esdihumboldt.cst.functions.groovy.test" fragment="true"/>
       <plugin id="eu.esdihumboldt.cst.functions.inspire"/>
       <plugin id="eu.esdihumboldt.cst.functions.numeric"/>
       <plugin id="eu.esdihumboldt.cst.functions.string"/>
