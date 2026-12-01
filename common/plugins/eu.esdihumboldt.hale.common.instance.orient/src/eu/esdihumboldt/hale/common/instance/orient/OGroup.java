@@ -184,7 +184,13 @@ public class OGroup implements MutableGroup {
 						ChildDefinition<?> child = definition
 								.getChild(decodeProperty(field.getKey()));
 						DefinitionGroup childGroup;
-						if (child.asProperty() != null) {
+						if (child == null) {
+							// not part of the definition (ING-5512)
+							log.warn("Field " + decodeProperty(field.getKey())
+									+ " is not defined for " + definition.getIdentifier());
+							childGroup = null;
+						}
+						else if (child.asProperty() != null) {
 							childGroup = child.asProperty().getPropertyType();
 						}
 						else if (child.asGroup() != null) {

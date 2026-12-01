@@ -1893,7 +1893,14 @@ public class StreamGmlWriter extends AbstractGeoInstanceWriter
 		if (nilReasonName != null) {
 			// make sure it is an attribute
 			DefinitionGroup parent = group.getDefinition();
-			ChildDefinition<?> child = parent.getChild(nilReasonName);
+			ChildDefinition<?> child = (parent != null) ? parent.getChild(nilReasonName) : null;
+			if (child == null) {
+				// not part of the definition (e.g. an instance of a different
+				// type was added as value)
+				log.warn("Property " + nilReasonName + " is not defined for "
+						+ ((parent != null) ? parent.getIdentifier() : "a group without definition"));
+				return false;
+			}
 			if (child.asProperty() == null) {
 				// is a group
 				return false;

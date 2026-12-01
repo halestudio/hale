@@ -45,6 +45,8 @@ import com.orientechnologies.orient.core.record.impl.ODocument;
 import com.orientechnologies.orient.core.record.impl.ORecordBytes;
 
 import de.fhg.igd.osgi.util.OsgiUtils;
+import de.fhg.igd.slf4jplus.ALogger;
+import de.fhg.igd.slf4jplus.ALoggerFactory;
 import eu.esdihumboldt.hale.common.core.HalePlatform;
 import eu.esdihumboldt.hale.common.core.report.SimpleLog;
 import eu.esdihumboldt.hale.common.instance.geometry.DefaultGeometryProperty;
@@ -64,6 +66,8 @@ import eu.esdihumboldt.util.Identifiers;
  * @author Simon Templer
  */
 public abstract class OSerializationHelper {
+
+	private static final ALogger log = ALoggerFactory.getLogger(OSerializationHelper.class);
 
 	/**
 	 * Store information on how to convert a value back to its original form.
@@ -449,7 +453,18 @@ public abstract class OSerializationHelper {
 				return OSerializationHelper.deserialize(doc, parent, childName);
 			}
 			else {
-				ChildDefinition<?> child = parent.getDefinition().getChild(childName);
+				ChildDefinition<?> child = (parent.getDefinition() != null && childName != null)
+						? parent.getDefinition().getChild(childName)
+						: null;
+				if (child == null) {
+					// e.g. an instance of a different type stored as value (ING-5512)
+					log.warn("Value of " + ((childName != null) ? childName : "the instance")
+							+ " is not associated to a property or group of "
+							+ ((parent.getDefinition() != null) ? parent.getDefinition().getIdentifier()
+									: "the parent")
+							+ " and is ignored");
+					return null;
+				}
 				if (child.asProperty() != null) {
 					return new OInstance((ODocument) value, child.asProperty().getPropertyType(),
 							parent.getDb(), null); // no data set necessary for
