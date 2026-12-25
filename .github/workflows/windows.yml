@@ -15,7 +15,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Setup Maven
-        uses: s4u/setup-maven-action@5d4481650d2563723ad6c5e8f009ac8fd746e3e8 # v1.22.0
+        uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
         with:
           java-version: 17
           java-distribution: temurin
